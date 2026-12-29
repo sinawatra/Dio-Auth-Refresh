@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 /// Configures how tokens are attached and which requests are skipped.
 ///
 /// ```dart
@@ -15,7 +17,7 @@ class EasyAuthOptions {
   /// `https://files.example.com`.
   ///
   /// The origin of Dio's `baseUrl` is always allowed. Requests to any other
-  /// origin are sent without a token and are not refreshed on a `401`.
+  /// origin are sent without a token and never trigger a refresh.
   ///
   /// If Dio has no `baseUrl` and this list is empty, there is nothing to
   /// compare with, so the token is sent to every origin.
@@ -27,15 +29,34 @@ class EasyAuthOptions {
   /// Prefix before the access token.
   final String authorizationScheme;
 
+  /// Decides whether a failed response means the access token has expired.
+  ///
+  /// Return `true` to refresh the tokens and retry the request. If this is
+  /// `null`, only a `401` does so.
+  ///
+  /// Set it if your API reports an expired token in another way:
+  ///
+  /// ```dart
+  /// EasyAuthOptions(
+  ///   shouldRefresh: (response) => response.statusCode == 419,
+  /// );
+  /// ```
+  ///
+  /// It is called only for responses that Dio treats as errors, which by
+  /// default excludes 2xx responses. If it throws, the request fails with its
+  /// original error and nothing is refreshed.
+  final bool Function(Response<dynamic> response)? shouldRefresh;
+
   /// Creates authentication options.
   ///
-  /// By default no path is excluded and tokens are sent as
-  /// `Authorization: Bearer <token>`.
+  /// By default no path is excluded, a `401` triggers a refresh, and tokens are
+  /// sent as `Authorization: Bearer <token>`.
   const EasyAuthOptions({
     this.excludedPaths = const [],
     this.allowedOrigins = const [],
     this.authorizationHeader = 'Authorization',
     this.authorizationScheme = 'Bearer',
+    this.shouldRefresh,
   });
 
   /// Whether [path] matches an entry in [excludedPaths].

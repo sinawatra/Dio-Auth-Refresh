@@ -6,15 +6,17 @@ import '../utils/request_options_x.dart';
 
 /// A Dio interceptor that authenticates requests.
 ///
-/// Adds the stored access token to each request. On a `401` response it
-/// refreshes the tokens and retries the request once. If the refresh fails, the
-/// original `401` is passed on. If the retry fails, its own error is reported.
+/// Adds the stored access token to each request. On a `401` response, or one
+/// chosen by `EasyAuthOptions.shouldRefresh`, it refreshes the tokens and
+/// retries the request once. If the refresh fails, the original error is passed
+/// on. If the retry fails, its own error is reported.
 ///
 /// The token is only sent to the origin of the client's `baseUrl` and to
 /// `EasyAuthOptions.allowedOrigins`.
 ///
 /// `FormData` bodies are cloned for the retry. Requests with a `Stream` body
-/// cannot be replayed, so they refresh the tokens but fail with the `401`.
+/// cannot be replayed, so they refresh the tokens but fail with the
+/// original error.
 ///
 /// Paths excluded by `EasyAuthOptions.excludedPaths` are left untouched, and an
 /// authorization header already set on a request is kept.
@@ -58,10 +60,6 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
-    if (err.response?.statusCode != 401) {
-      return handler.next(err);
-    }
-
     if (!_shouldAuthenticate(request)) {
       return handler.next(err);
     }
@@ -71,6 +69,10 @@ class AuthInterceptor extends Interceptor {
     }
 
     if (request.isRetried) {
+      return handler.next(err);
+    }
+
+    if (!_isTokenExpired(err.response)) {
       return handler.next(err);
     }
 
@@ -107,6 +109,20 @@ class AuthInterceptor extends Interceptor {
     } on DioException catch (retryError) {
       // The retry already went through all interceptors, so finish here.
       return handler.reject(retryError);
+    }
+  }
+
+  bool _isTokenExpired(Response<dynamic>? response) {
+    if (response == null) return false;
+
+    final shouldRefresh = auth.options.shouldRefresh;
+    if (shouldRefresh == null) return response.statusCode == 401;
+
+    try {
+      return shouldRefresh(response);
+    } catch (_) {
+      // An unexpected body must not leave the request without an answer.
+      return false;
     }
   }
 

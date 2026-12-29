@@ -44,6 +44,7 @@ class FakeRefreshHandler implements RefreshHandler {
 class FakeAdapter implements HttpClientAdapter {
   FutureOr<int> Function(RequestOptions) status = (o) =>
       o.headers['Authorization'] == 'Bearer new' ? 200 : 401;
+  String body = 'ok';
   final requests = <RequestOptions>[];
   final bodies = <String>[];
 
@@ -56,7 +57,7 @@ class FakeAdapter implements HttpClientAdapter {
     requests.add(options);
     final chunks = await requestStream?.toList() ?? [];
     bodies.add(utf8.decode(chunks.expand((c) => c).toList()));
-    return ResponseBody.fromString('ok', await status(options));
+    return ResponseBody.fromString(body, await status(options));
   }
 
   @override
@@ -189,6 +190,77 @@ void main() {
         expectLater(dio.get<String>('/b'), failsWith(401)),
       ]);
       expect(refresher.calls, 1);
+    });
+  });
+
+  group('shouldRefresh', () {
+    test('refreshes on a custom status code', () async {
+      adapter.status = (o) =>
+          o.headers['Authorization'] == 'Bearer new' ? 200 : 419;
+      final dio = build(
+        options: EasyAuthOptions(shouldRefresh: (r) => r.statusCode == 419),
+      );
+
+      expect((await dio.get<String>('/me')).statusCode, 200);
+      expect(refresher.calls, 1);
+    });
+
+    test('replaces the default 401 check', () async {
+      final dio = build(
+        options: EasyAuthOptions(shouldRefresh: (r) => r.statusCode == 419),
+      );
+
+      await expectLater(dio.get<String>('/me'), failsWith(401));
+      expect(refresher.calls, 0);
+    });
+
+    test('can tell responses with the same status apart by body', () async {
+      adapter.status = (o) =>
+          o.headers['Authorization'] == 'Bearer new' ? 200 : 403;
+      final dio = build(
+        options: EasyAuthOptions(
+          shouldRefresh: (r) =>
+              r.statusCode == 403 && '${r.data}'.contains('TOKEN_EXPIRED'),
+        ),
+      );
+
+      adapter.body = 'FORBIDDEN';
+      await expectLater(dio.get<String>('/me'), failsWith(403));
+      expect(refresher.calls, 0);
+
+      adapter.body = 'TOKEN_EXPIRED';
+      expect((await dio.get<String>('/me')).statusCode, 200);
+      expect(refresher.calls, 1);
+    });
+
+    test('retries only once', () async {
+      adapter.status = (_) => 419;
+      final dio = build(
+        options: EasyAuthOptions(shouldRefresh: (r) => r.statusCode == 419),
+      );
+
+      await expectLater(dio.get<String>('/me'), failsWith(419));
+      expect(adapter.requests, hasLength(2));
+      expect(refresher.calls, 1);
+    });
+
+    test('passes on the original error if it throws', () async {
+      final dio = build(
+        options: EasyAuthOptions(shouldRefresh: (_) => throw StateError('x')),
+      );
+
+      await expectLater(
+        dio.get<String>('/me').timeout(const Duration(seconds: 2)),
+        failsWith(401),
+      );
+      expect(refresher.calls, 0);
+    });
+
+    test('is ignored by default for codes other than 401', () async {
+      adapter.status = (_) => 403;
+
+      await expectLater(build().get<String>('/me'), failsWith(403));
+      expect(refresher.calls, 0);
     });
   });
 

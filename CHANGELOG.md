@@ -1,3 +1,8 @@
+## 0.0.5
+
+* Added `EasyAuthOptions.shouldRefresh`, for APIs that report an expired token
+  with something other than a 401. The default is still 401 only.
+
 ## 0.0.4
 
 * Rewrote the README with a step-by-step quick start, an options table and an FAQ.
