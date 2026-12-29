@@ -4,10 +4,31 @@ import '../manager/auth_manager.dart';
 import '../utils/request_flags.dart';
 import '../utils/request_options_x.dart';
 
+/// A Dio interceptor that authenticates requests.
+///
+/// Adds the stored access token to each request. On a `401` response it
+/// refreshes the tokens and retries the request once. If the refresh fails, the
+/// original `401` is passed on. If the retry fails, its own error is reported.
+///
+/// The token is only sent to the origin of the client's `baseUrl` and to
+/// `EasyAuthOptions.allowedOrigins`.
+///
+/// `FormData` bodies are cloned for the retry. Requests with a `Stream` body
+/// cannot be replayed, so they refresh the tokens but fail with the `401`.
+///
+/// Paths excluded by `EasyAuthOptions.excludedPaths` are left untouched, and an
+/// authorization header already set on a request is kept.
+///
+/// ```dart
+/// dio.interceptors.add(AuthInterceptor(dio: dio, auth: auth));
+/// ```
 class AuthInterceptor extends Interceptor {
+  /// The client used to retry requests.
   final Dio dio;
+  /// Supplies and refreshes the tokens.
   final AuthenticationManager auth;
 
+  /// Creates an interceptor that retries with [dio] and gets tokens from [auth].
   AuthInterceptor({
     required this.dio,
     required this.auth,
@@ -18,7 +39,7 @@ class AuthInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (auth.options.isExcluded(options.path)) {
+    if (!_shouldAuthenticate(options)) {
       return handler.next(options);
     }
 
@@ -42,7 +63,7 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    if (auth.options.isExcluded(request.path)) {
+    if (!_shouldAuthenticate(request)) {
       return handler.next(err);
     }
 
@@ -54,26 +75,83 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    try {
-      final tokens = await auth.refreshToken();
+    final RequestOptions retryRequest;
 
-      final response = await dio.fetch(
-        request.copyWith(
-          headers: {
-            ...request.headers,
-            auth.options.authorizationHeader:
-                '${auth.options.authorizationScheme} ${tokens.accessToken}',
-          },
-          extra: {
-            ...request.extra,
-            RequestFlags.retried: true,
-          },
-        ),
+    try {
+      final tokens = await auth.refreshToken(
+        rejectedAccessToken: _accessTokenOf(request),
       );
 
-      return handler.resolve(response);
-    } catch (e) {
+      final data = request.data;
+
+      // A stream has already been consumed and cannot be sent again.
+      if (data is Stream) {
+        return handler.next(err);
+      }
+
+      retryRequest = request.copyWith(
+        // FormData can only be sent once, so the retry needs a copy.
+        data: data is FormData ? data.clone() : data,
+        headers: {
+          ...request.headers,
+          auth.options.authorizationHeader:
+              '${auth.options.authorizationScheme} ${tokens.accessToken}',
+        },
+        extra: {
+          ...request.extra,
+          RequestFlags.retried: true,
+        },
+      );
+    } catch (_) {
       return handler.next(err);
     }
+
+    try {
+      return handler.resolve(await dio.fetch(retryRequest));
+    } on DioException catch (retryError) {
+      // The retry already went through all interceptors, so finish here.
+      return handler.reject(retryError);
+    }
+  }
+
+  /// The access token [request] was sent with, or `null` if there was none.
+  String? _accessTokenOf(RequestOptions request) {
+    final header = request.headers[auth.options.authorizationHeader];
+    final prefix = '${auth.options.authorizationScheme} ';
+
+    return header is String && header.startsWith(prefix)
+        ? header.substring(prefix.length)
+        : null;
+  }
+
+  bool _shouldAuthenticate(RequestOptions request) {
+    return _isAllowedOrigin(request.uri) &&
+        !auth.options.isExcluded(_relativePath(request.path));
+  }
+
+  bool _isAllowedOrigin(Uri uri) {
+    final origins = [
+      if (dio.options.baseUrl.isNotEmpty) dio.options.baseUrl,
+      ...auth.options.allowedOrigins,
+    ];
+
+    if (origins.isEmpty) return true;
+
+    return origins.map(Uri.parse).any(
+          (origin) =>
+              origin.scheme == uri.scheme &&
+              origin.host == uri.host &&
+              origin.port == uri.port,
+        );
+  }
+
+  /// Removes the base URL from [path], so that a full URL is excluded by the
+  /// same entries as the equivalent relative path.
+  String _relativePath(String path) {
+    final base = dio.options.baseUrl.replaceFirst(RegExp(r'/+$'), '');
+
+    return base.isNotEmpty && path.startsWith('$base/')
+        ? path.substring(base.length)
+        : path;
   }
 }
