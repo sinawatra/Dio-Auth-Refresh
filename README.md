@@ -5,13 +5,13 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sinawatra/Dio-Auth-Refresh/blob/main/LICENSE)
 
 Automatic token refresh for [Dio](https://pub.dev/packages/dio). When an access
-token expires, it is refreshed and your request is retried, so your app code never
-sees the `401`.
+token expires, it is refreshed and your request is retried, so your app code
+never sees the error.
 
 ## Features
 
 - 🔑 **Attaches the access token** to every request
-- 🔄 **Refreshes on `401`** and retries the request once
+- 🔄 **Refreshes on `401`**, or any response you choose, and retries once
 - 🚦 **One refresh at a time**, even when many requests fail together
 - 📤 **Retries file uploads** sent as `FormData`
 - 🔒 **Keeps tokens on your own API**, not on other hosts you call
@@ -137,6 +137,7 @@ Set these on `EasyAuthOptions`:
 | --- | --- | --- |
 | `excludedPaths` | `[]` | Paths that skip authentication. `/auth` also covers `/auth/login`, but not `/authors`. |
 | `allowedOrigins` | `[]` | Other origins that may receive the token, such as `https://files.example.com`. |
+| `shouldRefresh` | `401` only | Decides which failed responses mean the token has expired. |
 | `authorizationHeader` | `Authorization` | Header that carries the token. |
 | `authorizationScheme` | `Bearer` | Word placed before the token. |
 
@@ -144,12 +145,42 @@ Set these on `EasyAuthOptions`:
 > only to that origin and to `allowedOrigins`. With neither set, it is sent to
 > every URL you request.
 
+### My API doesn't use 401
+
+Use `shouldRefresh` to describe what an expired token looks like. For a
+different status code:
+
+```dart
+final options = EasyAuthOptions(
+  shouldRefresh: (response) => response.statusCode == 419,
+);
+```
+
+If your API also uses that code for other errors, check the body too. Otherwise
+every such error causes a refresh:
+
+```dart
+final strictOptions = EasyAuthOptions(
+  shouldRefresh: (response) {
+    final data = response.data;
+
+    return response.statusCode == 403 &&
+        data is Map &&
+        data['code'] == 'TOKEN_EXPIRED';
+  },
+);
+```
+
+This replaces the default, so include `401` if your API uses it as well. Only
+responses that Dio treats as errors are checked, not a `200` with an error in
+its body.
+
 ## What happens when something fails
 
 | Situation | Your app gets | Stored tokens |
 | --- | --- | --- |
-| Refresh answers 400, 401 or 403 | The original `401` | Cleared: the user must sign in again |
-| Refresh fails another way, such as offline | The original `401` | Kept: the next `401` tries again |
+| Refresh answers 400, 401 or 403 | The original error | Cleared: the user must sign in again |
+| Refresh fails another way, such as offline | The original error | Kept: the next expired response tries again |
 | The retried request fails | The error from the retry | The new tokens are kept |
 
 ## FAQ
