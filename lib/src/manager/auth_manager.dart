@@ -5,13 +5,23 @@ import '../model/auth_tokens.dart';
 import '../refresh/refresh_handler.dart';
 import '../storage/token_storage.dart';
 
+/// Coordinates reading, refreshing and clearing tokens.
+///
+/// Used by `AuthInterceptor`, and can be called directly, for example to
+/// [clear] the tokens on logout.
 class AuthenticationManager {
+  /// The client used by [retry] to resend requests.
   final Dio dio;
+  /// Where the tokens are stored.
   final TokenStorage tokenStorage;
+  /// Performs the refresh call to your API.
   final RefreshHandler refreshHandler;
+  /// Header, scheme and excluded path settings.
   final EasyAuthOptions options;
+  /// Ensures only one refresh runs at a time.
   final RefreshMutex mutex;
 
+  /// Creates a manager from its collaborators.
   AuthenticationManager({
     required this.dio,
     required this.tokenStorage,
@@ -20,15 +30,28 @@ class AuthenticationManager {
     required this.mutex,
   });
 
+  /// Returns the stored access token, or `null` if there is none.
   Future<String?> accessToken() {
     return tokenStorage.getAccessToken();
   }
 
+  /// Removes all stored tokens.
   Future<void> clear() async {
     await tokenStorage.clear();
   }
 
-  Future<AuthTokens> refreshToken() async {
+  /// Refreshes the tokens, saves them and returns them.
+  ///
+  /// If a refresh is already running, waits for it and returns the tokens it
+  /// saved.
+  ///
+  /// Pass the access token that the server refused as [rejectedAccessToken] to
+  /// skip the refresh when a newer token has already been stored.
+  ///
+  /// If the refresh fails, rethrows the error. The stored tokens are cleared
+  /// only if the refresh token was rejected; see [RefreshHandler.refresh].
+  /// Throws a [RefreshRejectedException] if no refresh token is stored.
+  Future<AuthTokens> refreshToken({String? rejectedAccessToken}) async {
     // Someone else is already refreshing.
     if (mutex.isLocked) {
       await mutex.wait();
@@ -52,7 +75,18 @@ class AuthenticationManager {
       final refreshToken = await tokenStorage.getRefreshToken();
 
       if (refreshToken == null) {
-        throw Exception("No refresh token");
+        throw const RefreshRejectedException('No refresh token');
+      }
+
+      if (rejectedAccessToken != null) {
+        final current = await tokenStorage.getAccessToken();
+
+        // Another request refreshed the tokens after this one was sent.
+        if (current != null && current != rejectedAccessToken) {
+          mutex.unlock();
+
+          return AuthTokens(accessToken: current, refreshToken: refreshToken);
+        }
       }
 
       final tokens = await refreshHandler.refresh(refreshToken);
@@ -63,14 +97,30 @@ class AuthenticationManager {
 
       return tokens;
     } catch (e) {
-      await tokenStorage.clear();
-
-      mutex.reject(e);
+      try {
+        if (_isRejection(e)) await tokenStorage.clear();
+      } catch (_) {
+        // The refresh error is the one worth reporting.
+      } finally {
+        // Always release the lock, or later requests would wait forever.
+        mutex.reject(e);
+      }
 
       rethrow;
     }
   }
 
+  /// Whether [error] means the refresh token itself is no longer valid.
+  static bool _isRejection(Object error) {
+    if (error is RefreshRejectedException) return true;
+
+    return error is DioException &&
+        const [400, 401, 403].contains(error.response?.statusCode);
+  }
+
+  /// Resends [request] through [dio] using [accessToken].
+  ///
+  /// This updates the headers of [request] in place.
   Future<Response<dynamic>> retry(
     RequestOptions request,
     String accessToken,

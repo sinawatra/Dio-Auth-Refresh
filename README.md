@@ -15,7 +15,7 @@ Add dependency:
 
 ```yaml
 dependencies:
-  dio_auth_refresh: ^0.0.1
+  dio_auth_refresh: ^0.0.3
 ```
 
 ## Usage
@@ -70,7 +70,7 @@ class MyRefreshHandler implements RefreshHandler {
   }
 }
 
-final apiDio = Dio();
+final apiDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
 final refreshDio = Dio();
 
 final auth = AuthenticationManager(
@@ -95,4 +95,6 @@ Notes:
 
 - Use a separate `Dio` instance for refresh calls (`refreshDio`) or ensure your refresh endpoint is in `excludedPaths` to prevent interceptor recursion.
 - `AuthInterceptor` will only retry a request once to avoid infinite refresh loops.
+- Set `baseUrl` on your Dio instance: the access token is then only sent to that origin. List any others in `EasyAuthOptions.allowedOrigins`. Without either, the token is sent to every URL you request.
+- Stored tokens are cleared when the refresh endpoint answers 400, 401 or 403. If your API reports an invalid refresh token differently, throw `RefreshRejectedException` from your `RefreshHandler`. Other errors, such as a lost connection, keep the user signed in.
 - If your backend returns `{ statusCode, message, data }`, parse tokens from `response.data['data']`.

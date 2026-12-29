@@ -1,3 +1,22 @@
+## 0.0.3
+
+* Added API documentation for all public classes and members.
+* Added a runnable example.
+* **Changed:** the access token is only sent to the origin of Dio's `baseUrl`.
+  List other origins in the new `EasyAuthOptions.allowedOrigins`. Without a
+  `baseUrl` or `allowedOrigins`, it is still sent to every origin.
+* **Changed:** tokens are cleared only when the refresh token is rejected (a
+  400, 401 or 403 response, or the new `RefreshRejectedException`), not after
+  other errors such as a lost connection.
+* **Changed:** `excludedPaths` match whole path segments, so `/auth` no longer
+  excludes `/authors`. Full URLs are now matched too.
+* **Changed:** when a retried request fails, its own error is reported instead
+  of the original 401.
+* Fixed requests hanging if clearing the token storage failed.
+* Fixed an uncaught error when a refresh failed.
+* Fixed `FormData` requests not being retried.
+* Fixed an unnecessary second refresh when a 401 arrived after a refresh.
+
 ## 0.0.2
 
 * Improved: ReadMe and its usage instruction 

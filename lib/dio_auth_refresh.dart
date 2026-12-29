@@ -1,3 +1,9 @@
+/// Authentication for Dio: attaches access tokens, refreshes them on a `401`
+/// response and retries the original request once.
+///
+/// Implement [TokenStorage] and [RefreshHandler], pass them to an
+/// [AuthenticationManager], then add an [AuthInterceptor] to your `Dio`
+/// instance.
 library dio_auth_refresh;
 
 export 'src/interceptor/auth_interceptor.dart';
