@@ -12,12 +12,16 @@ import '../storage/token_storage.dart';
 class AuthenticationManager {
   /// The client used by [retry] to resend requests.
   final Dio dio;
+
   /// Where the tokens are stored.
   final TokenStorage tokenStorage;
+
   /// Performs the refresh call to your API.
   final RefreshHandler refreshHandler;
+
   /// Header, scheme and excluded path settings.
   final EasyAuthOptions options;
+
   /// Ensures only one refresh runs at a time.
   final RefreshMutex mutex;
 
@@ -63,10 +67,7 @@ class AuthenticationManager {
         throw Exception("Authentication failed");
       }
 
-      return AuthTokens(
-        accessToken: access,
-        refreshToken: refresh,
-      );
+      return AuthTokens(accessToken: access, refreshToken: refresh);
     }
 
     mutex.lock();
@@ -121,10 +122,7 @@ class AuthenticationManager {
   /// Resends [request] through [dio] using [accessToken].
   ///
   /// This updates the headers of [request] in place.
-  Future<Response<dynamic>> retry(
-    RequestOptions request,
-    String accessToken,
-  ) {
+  Future<Response<dynamic>> retry(RequestOptions request, String accessToken) {
     request.headers[options.authorizationHeader] =
         '${options.authorizationScheme} $accessToken';
 

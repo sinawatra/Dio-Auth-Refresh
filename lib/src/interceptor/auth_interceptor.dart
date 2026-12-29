@@ -25,14 +25,12 @@ import '../utils/request_options_x.dart';
 class AuthInterceptor extends Interceptor {
   /// The client used to retry requests.
   final Dio dio;
+
   /// Supplies and refreshes the tokens.
   final AuthenticationManager auth;
 
   /// Creates an interceptor that retries with [dio] and gets tokens from [auth].
-  AuthInterceptor({
-    required this.dio,
-    required this.auth,
-  });
+  AuthInterceptor({required this.dio, required this.auth});
 
   @override
   void onRequest(
@@ -45,7 +43,8 @@ class AuthInterceptor extends Interceptor {
 
     final token = await auth.tokenStorage.getAccessToken();
 
-    if (token != null && !options.headers.containsKey(auth.options.authorizationHeader)) {
+    if (token != null &&
+        !options.headers.containsKey(auth.options.authorizationHeader)) {
       options.headers[auth.options.authorizationHeader] =
           '${auth.options.authorizationScheme} $token';
     }
@@ -97,10 +96,7 @@ class AuthInterceptor extends Interceptor {
           auth.options.authorizationHeader:
               '${auth.options.authorizationScheme} ${tokens.accessToken}',
         },
-        extra: {
-          ...request.extra,
-          RequestFlags.retried: true,
-        },
+        extra: {...request.extra, RequestFlags.retried: true},
       );
     } catch (_) {
       return handler.next(err);
@@ -137,7 +133,9 @@ class AuthInterceptor extends Interceptor {
 
     if (origins.isEmpty) return true;
 
-    return origins.map(Uri.parse).any(
+    return origins
+        .map(Uri.parse)
+        .any(
           (origin) =>
               origin.scheme == uri.scheme &&
               origin.host == uri.host &&

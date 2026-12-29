@@ -1,29 +1,34 @@
 # dio_auth_refresh
 
-A lightweight Dio interceptor for automatically attaching access tokens, refreshing tokens on 401, and retrying the original request safely (single refresh call at a time).
+[![pub package](https://img.shields.io/pub/v/dio_auth_refresh.svg)](https://pub.dev/packages/dio_auth_refresh)
+[![pub points](https://img.shields.io/pub/points/dio_auth_refresh)](https://pub.dev/packages/dio_auth_refresh/score)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/sinawatra/Dio-Auth-Refresh/blob/main/LICENSE)
+
+Automatic token refresh for [Dio](https://pub.dev/packages/dio). When an access
+token expires, it is refreshed and your request is retried, so your app code never
+sees the `401`.
 
 ## Features
 
-- Automatically attach an Authorization header (configurable header + scheme)
-- Refresh access token on 401 (with excluded paths)
-- Retry the original request once after a successful refresh
-- Prevent multiple simultaneous refresh calls (mutex lock)
+- 🔑 **Attaches the access token** to every request
+- 🔄 **Refreshes on `401`** and retries the request once
+- 🚦 **One refresh at a time**, even when many requests fail together
+- 📤 **Retries file uploads** sent as `FormData`
+- 🔒 **Keeps tokens on your own API**, not on other hosts you call
+- 📶 **Keeps users signed in** when a refresh fails because they are offline
+- 🧩 **Works with any storage and any API**
 
-## Installation
+## Install
 
-Add dependency:
-
-```yaml
-dependencies:
-  dio_auth_refresh: ^0.0.3
+```sh
+flutter pub add dio_auth_refresh dio
 ```
 
-## Usage
+## Quick start
 
-1) Implement `TokenStorage` (Secure Storage, Hive, etc.)
-2) Implement `RefreshHandler` (how your API refresh works)
-3) Create an `AuthenticationManager`
-4) Add `AuthInterceptor` to your Dio instance
+### 1. Store the tokens
+
+This version keeps them in memory. In a real app, use secure storage.
 
 ```dart
 import 'package:dio/dio.dart';
@@ -39,29 +44,30 @@ class MemoryTokenStorage implements TokenStorage {
   Future<String?> getRefreshToken() async => _tokens?.refreshToken;
 
   @override
-  Future<void> save(AuthTokens tokens) async {
-    _tokens = tokens;
-  }
+  Future<void> save(AuthTokens tokens) async => _tokens = tokens;
 
   @override
-  Future<void> clear() async {
-    _tokens = null;
-  }
+  Future<void> clear() async => _tokens = null;
 }
+```
 
+### 2. Call your refresh endpoint
+
+Change the path and field names to match your API.
+
+```dart
 class MyRefreshHandler implements RefreshHandler {
-  final Dio dio;
-
   MyRefreshHandler(this.dio);
+
+  final Dio dio;
 
   @override
   Future<AuthTokens> refresh(String refreshToken) async {
-    final response = await dio.post(
-      'https://---ur--refresh-token--api/api/v1/auth/refresh',
+    final response = await dio.post<Map<String, dynamic>>(
+      '/auth/refresh',
       data: {'refreshToken': refreshToken},
     );
-
-    final data = response.data['data'] as Map<String, dynamic>;
+    final data = response.data!;
 
     return AuthTokens(
       accessToken: data['accessToken'] as String,
@@ -69,32 +75,97 @@ class MyRefreshHandler implements RefreshHandler {
     );
   }
 }
-
-final apiDio = Dio(BaseOptions(baseUrl: 'https://api.example.com'));
-final refreshDio = Dio();
-
-final auth = AuthenticationManager(
-  dio: apiDio,
-  tokenStorage: MemoryTokenStorage(),
-  refreshHandler: MyRefreshHandler(refreshDio),
-  options: const EasyAuthOptions(
-    excludedPaths: ['/api/v1/auth/login', '/api/v1/auth/refresh'],
-  ),
-  mutex: RefreshMutex(),
-);
-
-apiDio.interceptors.add(
-  AuthInterceptor(
-    dio: apiDio,
-    auth: auth,
-  ),
-);
 ```
 
-Notes:
+### 3. Add the interceptor
 
-- Use a separate `Dio` instance for refresh calls (`refreshDio`) or ensure your refresh endpoint is in `excludedPaths` to prevent interceptor recursion.
-- `AuthInterceptor` will only retry a request once to avoid infinite refresh loops.
-- Set `baseUrl` on your Dio instance: the access token is then only sent to that origin. List any others in `EasyAuthOptions.allowedOrigins`. Without either, the token is sent to every URL you request.
-- Stored tokens are cleared when the refresh endpoint answers 400, 401 or 403. If your API reports an invalid refresh token differently, throw `RefreshRejectedException` from your `RefreshHandler`. Other errors, such as a lost connection, keep the user signed in.
-- If your backend returns `{ statusCode, message, data }`, parse tokens from `response.data['data']`.
+```dart
+Dio createDio(TokenStorage storage) {
+  final baseOptions = BaseOptions(baseUrl: 'https://api.example.com');
+  final dio = Dio(baseOptions);
+
+  dio.interceptors.add(
+    AuthInterceptor(
+      dio: dio,
+      auth: AuthenticationManager(
+        dio: dio,
+        tokenStorage: storage,
+        // A separate Dio, so the refresh call is not intercepted.
+        refreshHandler: MyRefreshHandler(Dio(baseOptions)),
+        options: const EasyAuthOptions(
+          excludedPaths: ['/auth/login', '/auth/refresh'],
+        ),
+        mutex: RefreshMutex(),
+      ),
+    ),
+  );
+
+  return dio;
+}
+```
+
+### 4. Use Dio as usual
+
+```dart
+Future<void> main() async {
+  final storage = MemoryTokenStorage();
+  final dio = createDio(storage);
+
+  // After login, save the tokens from your API.
+  await storage.save(
+    const AuthTokens(accessToken: 'access', refreshToken: 'refresh'),
+  );
+
+  // The token is attached, refreshed and retried for you.
+  final profile = await dio.get<Map<String, dynamic>>('/profile');
+  print(profile.data);
+
+  // On logout, clear them.
+  await storage.clear();
+}
+```
+
+Want to see it run? Try the
+[complete example](https://github.com/sinawatra/Dio-Auth-Refresh/blob/main/example/example.dart),
+which includes its own local server.
+
+## Options
+
+Set these on `EasyAuthOptions`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `excludedPaths` | `[]` | Paths that skip authentication. `/auth` also covers `/auth/login`, but not `/authors`. |
+| `allowedOrigins` | `[]` | Other origins that may receive the token, such as `https://files.example.com`. |
+| `authorizationHeader` | `Authorization` | Header that carries the token. |
+| `authorizationScheme` | `Bearer` | Word placed before the token. |
+
+> **Important:** set a `baseUrl` on your Dio instance. The token is then sent
+> only to that origin and to `allowedOrigins`. With neither set, it is sent to
+> every URL you request.
+
+## What happens when something fails
+
+| Situation | Your app gets | Stored tokens |
+| --- | --- | --- |
+| Refresh answers 400, 401 or 403 | The original `401` | Cleared: the user must sign in again |
+| Refresh fails another way, such as offline | The original `401` | Kept: the next `401` tries again |
+| The retried request fails | The error from the retry | The new tokens are kept |
+
+## FAQ
+
+**My API wraps its response in a `data` field.**
+Read the tokens from there: `response.data!['data']['accessToken']`.
+
+**My API reports an invalid refresh token in a different way.**
+Throw `RefreshRejectedException` from your `RefreshHandler`, and the stored
+tokens are cleared.
+
+**Can it retry a request with a `Stream` body?**
+No, because a stream can only be read once. The tokens are refreshed, but you
+need to send the request again. `FormData` is retried automatically.
+
+## Issues and contributions
+
+Found a bug or have an idea?
+[Open an issue](https://github.com/sinawatra/Dio-Auth-Refresh/issues).

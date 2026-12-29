@@ -1,3 +1,6 @@
+// Printing is the purpose of this logger.
+// ignore_for_file: avoid_print
+
 import 'auth_logger.dart';
 
 class ConsoleLogger implements AuthLogger {
