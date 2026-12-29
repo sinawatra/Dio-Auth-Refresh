@@ -7,8 +7,10 @@ import 'package:dio_auth_refresh/dio_auth_refresh.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class FakeStorage implements TokenStorage {
-  AuthTokens? tokens =
-      const AuthTokens(accessToken: 'old', refreshToken: 'refresh');
+  AuthTokens? tokens = const AuthTokens(
+    accessToken: 'old',
+    refreshToken: 'refresh',
+  );
   bool failClear = false;
 
   @override
@@ -40,8 +42,8 @@ class FakeRefreshHandler implements RefreshHandler {
 }
 
 class FakeAdapter implements HttpClientAdapter {
-  FutureOr<int> Function(RequestOptions) status =
-      (o) => o.headers['Authorization'] == 'Bearer new' ? 200 : 401;
+  FutureOr<int> Function(RequestOptions) status = (o) =>
+      o.headers['Authorization'] == 'Bearer new' ? 200 : 401;
   final requests = <RequestOptions>[];
   final bodies = <String>[];
 
@@ -62,9 +64,8 @@ class FakeAdapter implements HttpClientAdapter {
 }
 
 Matcher failsWith(int status) => throwsA(
-      isA<DioException>()
-          .having((e) => e.response?.statusCode, 'status', status),
-    );
+  isA<DioException>().having((e) => e.response?.statusCode, 'status', status),
+);
 
 DioException refreshError(int? status) {
   final request = RequestOptions(path: '/refresh');
@@ -202,24 +203,30 @@ void main() {
       expect(refresher.calls, 0);
     });
 
-    test('sends the token to full URLs on the base and allowed origins',
-        () async {
-      final dio = build(
-        options: const EasyAuthOptions(allowedOrigins: ['https://files.test']),
-      );
+    test(
+      'sends the token to full URLs on the base and allowed origins',
+      () async {
+        final dio = build(
+          options: const EasyAuthOptions(
+            allowedOrigins: ['https://files.test'],
+          ),
+        );
 
-      await dio.get<String>('https://api.test/x');
-      await dio.get<String>('https://files.test/x');
+        await dio.get<String>('https://api.test/x');
+        await dio.get<String>('https://files.test/x');
 
-      expect(
-        adapter.requests.map((r) => r.headers['Authorization']),
-        ['Bearer old', 'Bearer new', 'Bearer new'],
-      );
-    });
+        expect(adapter.requests.map((r) => r.headers['Authorization']), [
+          'Bearer old',
+          'Bearer new',
+          'Bearer new',
+        ]);
+      },
+    );
 
     test('sends the token everywhere without a base URL', () async {
-      final response =
-          await build(baseUrl: '').get<String>('https://any.test/x');
+      final response = await build(
+        baseUrl: '',
+      ).get<String>('https://any.test/x');
 
       expect(response.statusCode, 200);
     });
@@ -254,8 +261,8 @@ void main() {
     });
 
     test('reports the error of the retry', () async {
-      adapter.status =
-          (o) => o.headers['Authorization'] == 'Bearer new' ? 500 : 401;
+      adapter.status = (o) =>
+          o.headers['Authorization'] == 'Bearer new' ? 500 : 401;
 
       await expectLater(build().get<String>('/me'), failsWith(500));
     });

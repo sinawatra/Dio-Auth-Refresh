@@ -1,3 +1,8 @@
+## 0.0.4
+
+* Rewrote the README with a step-by-step quick start, an options table and an FAQ.
+* Fixed lint and formatting issues. No behaviour changes.
+
 ## 0.0.3
 
 * Added API documentation for all public classes and members.

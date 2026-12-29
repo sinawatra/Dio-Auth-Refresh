@@ -4,7 +4,7 @@
 /// Implement [TokenStorage] and [RefreshHandler], pass them to an
 /// [AuthenticationManager], then add an [AuthInterceptor] to your `Dio`
 /// instance.
-library dio_auth_refresh;
+library;
 
 export 'src/interceptor/auth_interceptor.dart';
 export 'src/manager/auth_manager.dart';
