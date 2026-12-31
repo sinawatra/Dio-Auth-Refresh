@@ -12,7 +12,7 @@ never sees the error.
 
 Say one page calls 4 APIs, and the access token has just expired:
 
-![Before: all 4 API calls fail with 401 and the user is sent to login. After: the first call gets a 401, dio_auth_refresh gets a new token and sends that call again, then the other 3 calls use the new token and the user stays in the app.](doc/images/before-after.png)
+![Before: all 4 API calls fail with 401 and the user is sent to login. After: the first call gets a 401, dio_auth_refresh gets a new token and sends that call again, then the other 3 calls use the new token and the user stays in the app.](https://raw.githubusercontent.com/sinawatra/Dio-Auth-Refresh/main/doc/images/before-after.png)
 
 1. The first API answers `401`, because the token has expired.
 2. The package asks your refresh endpoint for a new token and saves it. The page

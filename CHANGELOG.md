@@ -1,3 +1,7 @@
+## 0.0.7
+
+* Fixed the README diagram not showing on pub.dev. No code changes.
+
 ## 0.0.6
 
 * **Changed:** requests that start while a refresh is running now wait for it and
