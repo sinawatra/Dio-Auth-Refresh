@@ -8,11 +8,31 @@ Automatic token refresh for [Dio](https://pub.dev/packages/dio). When an access
 token expires, it is refreshed and your request is retried, so your app code
 never sees the error.
 
+## How it works
+
+Say one page calls 4 APIs, and the access token has just expired:
+
+![Before: all 4 API calls fail with 401 and the user is sent to login. After: the first call gets a 401, dio_auth_refresh gets a new token and sends that call again, then the other 3 calls use the new token and the user stays in the app.](doc/images/before-after.png)
+
+1. The first API answers `401`, because the token has expired.
+2. The package asks your refresh endpoint for a new token and saves it. The page
+   just keeps waiting for its first response.
+3. The **first API is called again with the new token**, and the page gets its
+   data.
+4. The other 3 APIs are called with the new token.
+
+It also works when the page does not wait for the first API:
+
+- **Calls made during the refresh** are held, then sent once with the new token.
+- **Calls made all at the same time** each get a `401`. There is still only one
+  refresh, and then all of them are sent again with the new token.
+
 ## Features
 
 - 🔑 **Attaches the access token** to every request
 - 🔄 **Refreshes on `401`**, or any response you choose, and retries once
 - 🚦 **One refresh at a time**, even when many requests fail together
+- ✋ **Holds new requests** during a refresh, so they go out with the new token
 - 📤 **Retries file uploads** sent as `FormData`
 - 🔒 **Keeps tokens on your own API**, not on other hosts you call
 - 📶 **Keeps users signed in** when a refresh fails because they are offline

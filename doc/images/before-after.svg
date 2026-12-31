@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1240" width="1000" height="1240" font-family="Helvetica, Arial, sans-serif">
+<title>A page calling 4 APIs with an expired token, before and after dio_auth_refresh</title>
+<rect x="1" y="1" width="998" height="1238" rx="18" fill="#ffffff" stroke="#cbd2dc" stroke-width="2"/>
+<rect x="40" y="30" width="130" height="44" rx="22" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="105" y="60" font-size="22" fill="#fff" font-weight="700" text-anchor="middle">Before</text>
+<text x="190" y="60" font-size="21" fill="#1f2937" font-weight="600" text-anchor="start">One page calls 4 APIs, and the token has expired</text>
+<line x1="230" y1="146" x2="230" y2="410" stroke="#cbd2dc" stroke-width="3"/>
+<rect x="125" y="98" width="210" height="48" rx="12" fill="#eff4ff" stroke="#2563eb" stroke-width="2"/>
+<text x="230" y="129" font-size="20" fill="#2563eb" font-weight="700" text-anchor="middle">Your page</text>
+<line x1="770" y1="146" x2="770" y2="410" stroke="#cbd2dc" stroke-width="3"/>
+<rect x="665" y="98" width="210" height="48" rx="12" fill="#f3f4f6" stroke="#5b6472" stroke-width="2"/>
+<text x="770" y="129" font-size="20" fill="#5b6472" font-weight="700" text-anchor="middle">Your API</text>
+<line x1="230" y1="200" x2="756" y2="200" stroke="#1f2937" stroke-width="3"/>
+<path d="M766 200l-14 -8v16z" fill="#1f2937"/>
+<text x="500.0" y="189" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">GET /profile  (old token)</text>
+<rect x="784" y="184" width="62" height="32" rx="16" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="815" y="207" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">401</text>
+<line x1="230" y1="258" x2="756" y2="258" stroke="#1f2937" stroke-width="3"/>
+<path d="M766 258l-14 -8v16z" fill="#1f2937"/>
+<text x="500.0" y="247" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">GET /orders  (old token)</text>
+<rect x="784" y="242" width="62" height="32" rx="16" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="815" y="265" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">401</text>
+<line x1="230" y1="316" x2="756" y2="316" stroke="#1f2937" stroke-width="3"/>
+<path d="M766 316l-14 -8v16z" fill="#1f2937"/>
+<text x="500.0" y="305" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">GET /messages  (old token)</text>
+<rect x="784" y="300" width="62" height="32" rx="16" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="815" y="323" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">401</text>
+<line x1="230" y1="374" x2="756" y2="374" stroke="#1f2937" stroke-width="3"/>
+<path d="M766 374l-14 -8v16z" fill="#1f2937"/>
+<text x="500.0" y="363" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">GET /settings  (old token)</text>
+<rect x="784" y="358" width="62" height="32" rx="16" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="815" y="381" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">401</text>
+<rect x="180" y="434" width="640" height="52" rx="12" fill="#fdf0f0" stroke="#c62828" stroke-width="2"/>
+<text x="500" y="467" font-size="21" fill="#c62828" font-weight="700" text-anchor="middle">The page fails, and the user is sent to login</text>
+<line x1="40" y1="522" x2="960" y2="522" stroke="#cbd2dc" stroke-width="2"/>
+<rect x="40" y="552" width="130" height="44" rx="22" fill="#1b7f3b" stroke="none" stroke-width="2"/>
+<text x="105" y="582" font-size="22" fill="#fff" font-weight="700" text-anchor="middle">After</text>
+<text x="190" y="582" font-size="21" fill="#1f2937" font-weight="600" text-anchor="start">The same page with dio_auth_refresh</text>
+<rect x="366" y="606" width="592" height="520" rx="14" fill="#edf8f0" stroke="none" stroke-width="2"/>
+<line x1="145" y1="668" x2="145" y2="1116" stroke="#cbd2dc" stroke-width="3"/>
+<rect x="40" y="620" width="210" height="48" rx="12" fill="#eff4ff" stroke="#2563eb" stroke-width="2"/>
+<text x="145" y="651" font-size="20" fill="#2563eb" font-weight="700" text-anchor="middle">Your page</text>
+<line x1="480" y1="668" x2="480" y2="1116" stroke="#cbd2dc" stroke-width="3"/>
+<rect x="375" y="620" width="210" height="48" rx="12" fill="#ffffff" stroke="#1b7f3b" stroke-width="2"/>
+<text x="480" y="651" font-size="20" fill="#1b7f3b" font-weight="700" text-anchor="middle">dio_auth_refresh</text>
+<line x1="820" y1="668" x2="820" y2="1116" stroke="#cbd2dc" stroke-width="3"/>
+<rect x="715" y="620" width="210" height="48" rx="12" fill="#f3f4f6" stroke="#5b6472" stroke-width="2"/>
+<text x="820" y="651" font-size="20" fill="#5b6472" font-weight="700" text-anchor="middle">Your API</text>
+<line x1="145" y1="714" x2="466" y2="714" stroke="#2563eb" stroke-width="3"/>
+<path d="M476 714l-14 -8v16z" fill="#2563eb"/>
+<text x="312.5" y="703" font-size="19" fill="#2563eb" font-weight="600" text-anchor="middle">GET /profile</text>
+<line x1="480" y1="738" x2="806" y2="738" stroke="#1f2937" stroke-width="3"/>
+<path d="M816 738l-14 -8v16z" fill="#1f2937"/>
+<text x="650.0" y="727" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">GET /profile  (old token)</text>
+<circle cx="480" cy="738" r="16" fill="#1f2937"/>
+<text x="480" y="745" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<rect x="834" y="722" width="62" height="32" rx="16" fill="#c62828" stroke="none" stroke-width="2"/>
+<text x="865" y="745" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">401</text>
+<line x1="480" y1="798" x2="806" y2="798" stroke="#1f2937" stroke-width="3"/>
+<path d="M816 798l-14 -8v16z" fill="#1f2937"/>
+<text x="650.0" y="787" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">POST /auth/refresh</text>
+<circle cx="480" cy="798" r="16" fill="#1f2937"/>
+<text x="480" y="805" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<line x1="820" y1="844" x2="494" y2="844" stroke="#1b7f3b" stroke-width="3" stroke-dasharray="8 6"/>
+<path d="M484 844l14 -8v16z" fill="#1b7f3b"/>
+<text x="650.0" y="833" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">New token, saved</text>
+<rect x="50" y="776" width="190" height="68" rx="8" fill="#fff" stroke="#5b6472" stroke-width="2"/>
+<text x="145" y="804" font-size="19" fill="#1f2937" font-weight="600" text-anchor="middle">Page waits</text>
+<text x="145" y="830" font-size="17" fill="#5b6472" font-weight="400" text-anchor="middle">for the first API</text>
+<line x1="480" y1="904" x2="806" y2="904" stroke="#1b7f3b" stroke-width="3"/>
+<path d="M816 904l-14 -8v16z" fill="#1b7f3b"/>
+<text x="650.0" y="893" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">GET /profile again  (new token)</text>
+<circle cx="480" cy="904" r="16" fill="#1f2937"/>
+<text x="480" y="911" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<rect x="834" y="888" width="62" height="32" rx="16" fill="#1b7f3b" stroke="none" stroke-width="2"/>
+<text x="865" y="911" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">200</text>
+<line x1="480" y1="928" x2="159" y2="928" stroke="#1b7f3b" stroke-width="3" stroke-dasharray="8 6"/>
+<path d="M149 928l14 -8v16z" fill="#1b7f3b"/>
+<text x="312.5" y="917" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">Profile</text>
+<line x1="145" y1="988" x2="452" y2="988" stroke="#2563eb" stroke-width="3"/>
+<path d="M462 988l-14 -8v16z" fill="#2563eb"/>
+<text x="305.5" y="977" font-size="19" fill="#2563eb" font-weight="600" text-anchor="middle">GET /orders</text>
+<line x1="480" y1="988" x2="806" y2="988" stroke="#1b7f3b" stroke-width="3"/>
+<path d="M816 988l-14 -8v16z" fill="#1b7f3b"/>
+<text x="650.0" y="977" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">(new token)</text>
+<circle cx="480" cy="988" r="16" fill="#1f2937"/>
+<text x="480" y="995" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<rect x="834" y="972" width="62" height="32" rx="16" fill="#1b7f3b" stroke="none" stroke-width="2"/>
+<text x="865" y="995" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">200</text>
+<line x1="145" y1="1040" x2="466" y2="1040" stroke="#2563eb" stroke-width="3"/>
+<path d="M476 1040l-14 -8v16z" fill="#2563eb"/>
+<text x="312.5" y="1029" font-size="19" fill="#2563eb" font-weight="600" text-anchor="middle">GET /messages</text>
+<line x1="480" y1="1040" x2="806" y2="1040" stroke="#1b7f3b" stroke-width="3"/>
+<path d="M816 1040l-14 -8v16z" fill="#1b7f3b"/>
+<text x="650.0" y="1029" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">(new token)</text>
+<rect x="834" y="1024" width="62" height="32" rx="16" fill="#1b7f3b" stroke="none" stroke-width="2"/>
+<text x="865" y="1047" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">200</text>
+<line x1="145" y1="1092" x2="466" y2="1092" stroke="#2563eb" stroke-width="3"/>
+<path d="M476 1092l-14 -8v16z" fill="#2563eb"/>
+<text x="312.5" y="1081" font-size="19" fill="#2563eb" font-weight="600" text-anchor="middle">GET /settings</text>
+<line x1="480" y1="1092" x2="806" y2="1092" stroke="#1b7f3b" stroke-width="3"/>
+<path d="M816 1092l-14 -8v16z" fill="#1b7f3b"/>
+<text x="650.0" y="1081" font-size="19" fill="#1b7f3b" font-weight="600" text-anchor="middle">(new token)</text>
+<rect x="834" y="1076" width="62" height="32" rx="16" fill="#1b7f3b" stroke="none" stroke-width="2"/>
+<text x="865" y="1099" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">200</text>
+<rect x="180" y="1152" width="640" height="52" rx="12" fill="#edf8f0" stroke="#1b7f3b" stroke-width="2"/>
+<text x="500" y="1185" font-size="21" fill="#1b7f3b" font-weight="700" text-anchor="middle">All 4 APIs load, and the user stays in the app</text>
+</svg>

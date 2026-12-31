@@ -1,3 +1,11 @@
+## 0.0.6
+
+* **Changed:** requests that start while a refresh is running now wait for it and
+  are sent once with the new token, instead of failing with the old one first.
+* The refresh request itself never waits, even if it uses the same Dio instance
+  and its path is not excluded.
+* Added a before and after diagram to the README.
+
 ## 0.0.5
 
 * Added `EasyAuthOptions.shouldRefresh`, for APIs that report an expired token

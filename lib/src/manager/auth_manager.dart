@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import '../motex/refresh_mutex.dart';
 import '../config/easy_auth_options.dart';
@@ -90,7 +92,12 @@ class AuthenticationManager {
         }
       }
 
-      final tokens = await refreshHandler.refresh(refreshToken);
+      // Mark everything the handler does, so that its own requests are not
+      // held until the refresh they belong to has finished.
+      final tokens = await runZoned(
+        () => refreshHandler.refresh(refreshToken),
+        zoneValues: {this: true},
+      );
 
       await tokenStorage.save(tokens);
 
@@ -110,6 +117,11 @@ class AuthenticationManager {
       rethrow;
     }
   }
+
+  /// Whether the current code was called by [refreshHandler] during a refresh.
+  ///
+  /// `AuthInterceptor` uses this to let the refresh request itself through.
+  bool get isInsideRefresh => Zone.current[this] == true;
 
   /// Whether [error] means the refresh token itself is no longer valid.
   static bool _isRejection(Object error) {
