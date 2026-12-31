@@ -372,6 +372,117 @@ void main() {
     });
   });
 
+  group('while a refresh is running', () {
+    late Completer<AuthTokens> refresh;
+
+    setUp(() {
+      refresh = Completer<AuthTokens>();
+      refresher.onRefresh = () => refresh.future;
+    });
+
+    // Lets pending work run, so that requests get as far as they can.
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 20));
+
+    List<String> sent() => [
+      for (final r in adapter.requests)
+        '${r.path} ${r.headers['Authorization']}',
+    ];
+
+    test('new requests wait and are sent once with the new token', () async {
+      final dio = build();
+      final first = dio.get<String>('/1');
+      await settle();
+      final others = ['/2', '/3', '/4'].map((p) => dio.get<String>(p)).toList();
+      await settle();
+
+      expect(sent(), ['/1 Bearer old']);
+
+      refresh.complete(
+        const AuthTokens(accessToken: 'new', refreshToken: 'refresh-2'),
+      );
+      await Future.wait([first, ...others]);
+
+      expect(sent().first, '/1 Bearer old');
+      expect(
+        sent().skip(1),
+        unorderedEquals([for (var i = 1; i <= 4; i++) '/$i Bearer new']),
+      );
+      expect(refresher.calls, 1);
+    });
+
+    test('waiting requests are released if the refresh fails', () async {
+      final dio = build();
+      final first = expectLater(dio.get<String>('/1'), failsWith(401));
+      await settle();
+      final second = expectLater(
+        dio.get<String>('/2').timeout(const Duration(seconds: 2)),
+        failsWith(401),
+      );
+      await settle();
+      refresh.completeError(refreshError(401));
+
+      await Future.wait([first, second]);
+      expect(sent(), ['/1 Bearer old', '/2 null']);
+    });
+
+    test('excluded and custom-header requests do not wait', () async {
+      final dio = build(
+        options: const EasyAuthOptions(excludedPaths: ['/public']),
+      );
+      adapter.status = (o) => o.path == '/1' ? 401 : 200;
+      final first = expectLater(dio.get<String>('/1'), failsWith(401));
+      await settle();
+
+      await dio.get<String>('/public').timeout(const Duration(seconds: 2));
+      await dio
+          .get<String>(
+            '/custom',
+            options: Options(headers: {'Authorization': 'Bearer mine'}),
+          )
+          .timeout(const Duration(seconds: 2));
+
+      refresh.completeError(refreshError(null));
+      await first;
+    });
+  });
+
+  group('refreshing through the same Dio without excluding the path', () {
+    test('does not wait for itself', () async {
+      late final Dio dio;
+      refresher.onRefresh = () async {
+        await dio.post<String>('/auth/refresh');
+        return const AuthTokens(accessToken: 'new', refreshToken: 'refresh-2');
+      };
+      adapter.status = (o) =>
+          o.path == '/auth/refresh' ||
+              o.headers['Authorization'] == 'Bearer new'
+          ? 200
+          : 401;
+      dio = build();
+
+      final response = await dio
+          .get<String>('/me')
+          .timeout(const Duration(seconds: 2));
+      expect(response.statusCode, 200);
+    });
+
+    test('does not wait for itself when it is rejected', () async {
+      late final Dio dio;
+      refresher.onRefresh = () async {
+        await dio.post<String>('/auth/refresh');
+        throw StateError('unreachable');
+      };
+      dio = build();
+
+      await expectLater(
+        dio.get<String>('/me').timeout(const Duration(seconds: 2)),
+        failsWith(401),
+      );
+      expect(storage.tokens, isNull);
+    });
+  });
+
   group('excluded paths', () {
     test('match whole segments, ignoring queries', () {
       const options = EasyAuthOptions(excludedPaths: ['/auth', 'login/']);

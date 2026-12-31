@@ -11,6 +11,9 @@ import '../utils/request_options_x.dart';
 /// retries the request once. If the refresh fails, the original error is passed
 /// on. If the retry fails, its own error is reported.
 ///
+/// Requests that start while a refresh is running wait for it, so that they are
+/// sent once, with the new token.
+///
 /// The token is only sent to the origin of the client's `baseUrl` and to
 /// `EasyAuthOptions.allowedOrigins`.
 ///
@@ -43,6 +46,11 @@ class AuthInterceptor extends Interceptor {
       return handler.next(options);
     }
 
+    // A header set by the caller is kept, so there is no token to wait for.
+    if (!options.headers.containsKey(auth.options.authorizationHeader)) {
+      await _waitForRefresh(options);
+    }
+
     final token = await auth.tokenStorage.getAccessToken();
 
     if (token != null &&
@@ -64,7 +72,7 @@ class AuthInterceptor extends Interceptor {
       return handler.next(err);
     }
 
-    if (request.extra[RequestFlags.isRefreshing] == true) {
+    if (_isRefreshRequest(request)) {
       return handler.next(err);
     }
 
@@ -110,6 +118,22 @@ class AuthInterceptor extends Interceptor {
       // The retry already went through all interceptors, so finish here.
       return handler.reject(retryError);
     }
+  }
+
+  /// Waits for a running refresh, unless [request] is part of it.
+  Future<void> _waitForRefresh(RequestOptions request) async {
+    if (!auth.mutex.isLocked || _isRefreshRequest(request)) return;
+
+    try {
+      await auth.mutex.wait();
+    } catch (_) {
+      // The refresh failed. Send the request anyway and let the API decide.
+    }
+  }
+
+  bool _isRefreshRequest(RequestOptions request) {
+    return auth.isInsideRefresh ||
+        request.extra[RequestFlags.isRefreshing] == true;
   }
 
   bool _isTokenExpired(Response<dynamic>? response) {

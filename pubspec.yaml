@@ -1,6 +1,6 @@
 name: dio_auth_refresh
 description: Lightweight authentication interceptor with automatic token refresh and retry for Dio.
-version: 0.0.5
+version: 0.0.6
 homepage:
 
 environment:
